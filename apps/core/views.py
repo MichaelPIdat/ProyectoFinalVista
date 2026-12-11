@@ -7,7 +7,7 @@ from .models import Mesa, Reserva
 
 ESTADOS_RESERVA = {"Pendiente", "Confirmada", "Atendida", "Cancelada"}
 ESTADOS_MESA = {"Disponible", "No disponible"}
-HORARIOS_TURNOS = ["17:00", "18:00", "19:00", "20:00", "21:00", "22:00"]
+HORARIOS_TURNOS = ["17:00", "18:00", "19:00", "20:00", "21:00", "22:00"]                                                     
 
 
 def _es_admin(user):
