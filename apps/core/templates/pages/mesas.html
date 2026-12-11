@@ -6,7 +6,7 @@
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div>
       <h1 class="h3 mb-1">Control de Mesas</h1>
-      <p class="text-muted small mb-0">Capacidad, ubicación y estado actual de las mesas.</p>
+      <p class="text-muted small mb-0">Capacidad, ubicación y disponibilidad actual del salón.</p>
     </div>
     <a href="{% url 'reservas' %}" class="btn btn-primary btn-sm">Ir a Reservas</a>
   </div>
@@ -47,10 +47,6 @@
                 <h2 class="h5 card-title mb-0">{{ m.numero }}</h2>
                 {% if m.estado == "Disponible" %}
                   <span class="badge text-bg-success">{{ m.estado }}</span>
-                {% elif m.estado == "Reservada" %}
-                  <span class="badge text-bg-warning">{{ m.estado }}</span>
-                {% elif m.estado == "Ocupada" %}
-                  <span class="badge text-bg-primary">{{ m.estado }}</span>
                 {% else %}
                   <span class="badge text-bg-secondary">{{ m.estado }}</span>
                 {% endif %}
@@ -63,9 +59,7 @@
               {% csrf_token %}
               <select name="estado" class="form-select form-select-sm">
                 <option value="Disponible" {% if m.estado == "Disponible" %}selected{% endif %}>Disponible</option>
-                <option value="Reservada" {% if m.estado == "Reservada" %}selected{% endif %}>Reservada</option>
-                <option value="Ocupada" {% if m.estado == "Ocupada" %}selected{% endif %}>Ocupada</option>
-                <option value="Mantenimiento" {% if m.estado == "Mantenimiento" %}selected{% endif %}>Mantenimiento</option>
+                <option value="No disponible" {% if m.estado == "No disponible" %}selected{% endif %}>No disponible</option>
               </select>
               <button type="submit" class="btn btn-sm btn-outline-primary">Actualizar</button>
             </form>

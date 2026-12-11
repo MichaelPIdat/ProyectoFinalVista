@@ -6,7 +6,7 @@
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div>
       <h1 class="h3 mb-1">Gestión de Reservas</h1>
-      <p class="text-muted small mb-0">Registro, asignación de mesa, cambio de estado y solicitudes especiales.</p>
+      <p class="text-muted small mb-0">Registro, asignación de mesa, edición y eliminación de reservas.</p>
     </div>
     <a href="{% url 'mesas' %}" class="btn btn-outline-secondary btn-sm">Ver mesas</a>
   </div>
@@ -75,9 +75,11 @@
             <th>Cliente</th>
             <th>Fecha / Hora</th>
             <th>Pers.</th>
+            <th>Mesa</th>
             <th>Estado</th>
             <th>Solicitud</th>
-            <th>Asignar mesa y estado</th>
+            <th>Gestión rápida</th>
+            <th class="text-end">Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -90,6 +92,7 @@
               </td>
               <td>{{ r.fecha|date:"Y-m-d" }} · {{ r.hora|time:"H:i" }}</td>
               <td>{{ r.personas }}</td>
+              <td>{{ r.mesa.numero|default:"Sin asignar" }}</td>
               <td>
                 {% if r.estado == "Confirmada" %}
                   <span class="badge text-bg-success">{{ r.estado }}</span>
@@ -111,7 +114,7 @@
                       <option value="{{ m.id }}" {% if r.mesa_id == m.id %}selected{% endif %}>{{ m.numero }}</option>
                     {% endfor %}
                   </select>
-                  <select name="estado" class="form-select form-select-sm" style="width: 125px;">
+                  <select name="estado" class="form-select form-select-sm" style="width: 120px;">
                     <option value="Pendiente" {% if r.estado == "Pendiente" %}selected{% endif %}>Pendiente</option>
                     <option value="Confirmada" {% if r.estado == "Confirmada" %}selected{% endif %}>Confirmada</option>
                     <option value="Atendida" {% if r.estado == "Atendida" %}selected{% endif %}>Atendida</option>
@@ -120,10 +123,19 @@
                   <button type="submit" class="btn btn-sm btn-outline-dark">Guardar</button>
                 </form>
               </td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-1">
+                  <a href="{% url 'editar_reserva' r.id %}" class="btn btn-sm btn-outline-primary">Editar</a>
+                  <form method="post" action="{% url 'eliminar_reserva' r.id %}" onsubmit="return confirm('¿Eliminar la reserva {{ r.codigo }}?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                  </form>
+                </div>
+              </td>
             </tr>
           {% empty %}
             <tr>
-              <td colspan="7" class="text-center text-muted py-4">Aún no hay reservas registradas.</td>
+              <td colspan="9" class="text-center text-muted py-4">Aún no hay reservas registradas.</td>
             </tr>
           {% endfor %}
         </tbody>

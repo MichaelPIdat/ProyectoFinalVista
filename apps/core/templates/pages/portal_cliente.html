@@ -1,57 +1,208 @@
 {% extends "base.html" %}
 
-{% block title %}Reserva tu Mesa - Restaurante Sabor Peruano{% endblock %}
+{% block title %}Mapa de Mesas - Restaurante Sabor Peruano{% endblock %}
 
 {% block content %}
-  <div class="row align-items-center g-4 mb-4">
-    <div class="col-lg-5">
-      <span class="badge text-bg-warning mb-2">Reservas en Línea</span>
-      <h1 class="h2 fw-bold">Restaurante Sabor Peruano</h1>
-      <p class="text-muted">
-        Solicita tu reserva sin necesidad de iniciar sesión. Indícanos fecha, hora, número de personas y cualquier preferencia o celebración.
-      </p>
-      <div class="alert alert-light border small mb-0">
-        <strong>Mesas disponibles ahora:</strong>
-        <span class="badge text-bg-success ms-1">{{ mesas_libres }}</span>
-      </div>
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <span class="badge text-bg-warning mb-1">Restaurante Sabor Peruano</span>
+      <h1 class="h4 fw-bold mb-0">Mapa de Mesas ({{ fecha_hoy }})</h1>
     </div>
+    <div class="d-flex align-items-center gap-2 small">
+      <span class="badge text-bg-success">{{ mesas_libres }} libres hoy</span>
+      <span class="badge text-bg-success">Verde = Con turnos libres</span>
+      <span class="badge text-bg-danger">Rojo = Turnos llenos</span>
+      <button type="button" class="btn btn-outline-dark btn-sm btn-reservar-mesa" data-bs-toggle="modal" data-bs-target="#modalReserva" data-mesa-id="" data-mesa-nombre="Sin mesa específica" data-mesa-estado="Disponible">
+        Reserva rápida
+      </button>
+    </div>
+  </div>
 
-    <div class="col-lg-7">
-      <div class="card shadow-sm border-0">
-        <div class="card-header bg-white fw-semibold">Formulario de reserva</div>
-        <div class="card-body">
-          <form method="post" class="row g-3">
-            {% csrf_token %}
-            <div class="col-md-6">
-              <label class="form-label small">Nombre completo</label>
-              <input type="text" name="cliente" class="form-control" placeholder="Nombre y apellido" required>
+  <div class="bg-light border rounded-3 p-3 shadow-sm">
+    {% regroup mesas_salon by ubicacion as zonas_salon %}
+    {% for zona in zonas_salon %}
+      <div class="{% if not forloop.last %}mb-3 pb-2 border-bottom{% endif %}">
+        <div class="small fw-bold text-uppercase text-muted mb-2">{{ zona.grouper }}</div>
+        <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-2">
+          {% for m in zona.list %}
+            <div class="col">
+              <div class="card h-100 border-0 border-start border-4 {% if m.disponible_en_fecha %}border-success{% else %}border-danger{% endif %} shadow-sm">
+                <div class="card-body p-2 d-flex flex-column justify-content-between">
+                  <div>
+                    <div class="d-flex justify-content-between align-items-center gap-1 mb-1">
+                      <strong class="small text-truncate">{{ m.numero }}</strong>
+                      <span class="badge {% if m.disponible_en_fecha %}text-bg-success{% else %}text-bg-danger{% endif %}">
+                        {% if m.disponible_en_fecha %}Libre{% else %}Llena hoy{% endif %}
+                      </span>
+                    </div>
+                    <div class="text-muted small mb-1">Cap. {{ m.capacidad }} pers.</div>
+                    {% if m.reservas_activas %}
+                      <div class="d-flex flex-wrap gap-1 mb-2">
+                        {% for res in m.reservas_activas %}
+                          <span class="badge rounded-pill text-bg-danger-subtle text-danger border border-danger-subtle">
+                            {{ res.fecha|date:"d/m" }} {{ res.hora|time:"H:i" }}
+                          </span>
+                        {% endfor %}
+                      </div>
+                    {% else %}
+                      <div class="text-success small mb-2">Sin turnos</div>
+                    {% endif %}
+                  </div>
+                  <button type="button" class="btn {% if m.disponible_en_fecha %}btn-success{% else %}btn-outline-danger{% endif %} btn-sm py-1 w-100 fw-semibold btn-reservar-mesa" data-bs-toggle="modal" data-bs-target="#modalReserva" data-mesa-id="{{ m.id }}" data-mesa-nombre="{{ m.numero }} · {{ m.ubicacion }}" data-mesa-estado="{% if m.disponible_en_fecha %}Disponible{% else %}Llena hoy{% endif %}">
+                    Reservar
+                  </button>
+                </div>
+              </div>
             </div>
-            <div class="col-md-6">
-              <label class="form-label small">Teléfono</label>
-              <input type="text" name="telefono" class="form-control" placeholder="999 888 777" required>
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small">Fecha</label>
-              <input type="date" name="fecha" class="form-control" required>
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small">Hora</label>
-              <input type="time" name="hora" class="form-control" required>
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small">Personas</label>
-              <input type="number" name="personas" class="form-control" min="1" max="20" value="2" required>
-            </div>
-            <div class="col-12">
-              <label class="form-label small">Solicitud especial (opcional)</label>
-              <input type="text" name="solicitud" class="form-control" placeholder="Cumpleaños, alergias, silla para bebé, ventana...">
-            </div>
-            <div class="col-12 text-end">
-              <button type="submit" class="btn btn-warning fw-semibold">Solicitar reserva</button>
-            </div>
-          </form>
+          {% endfor %}
         </div>
+      </div>
+    {% empty %}
+      <div class="text-center text-muted small py-3">No hay mesas registradas todavía.</div>
+    {% endfor %}
+  </div>
+
+  <script id="datos-reservas-mesas" type="application/json">{
+    {% for m in mesas_salon %}"{{ m.id }}":[{% for res in m.reservas_activas %}{"fecha":"{{ res.fecha|date:'Y-m-d' }}","hora":"{{ res.hora|time:'H:i' }}"}{% if not forloop.last %},{% endif %}{% endfor %}]{% if not forloop.last %},{% endif %}{% endfor %}
+  }</script>
+
+  <div class="modal fade" id="modalReserva" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header py-2 bg-light">
+          <div>
+            <h2 class="modal-title h6 fw-bold mb-0">Reservar Mesa</h2>
+            <div class="d-flex align-items-center gap-2 mt-1">
+              <span class="small text-muted" id="subtituloMesaSeleccionada">Selecciona una mesa</span>
+              <span class="badge text-bg-success" id="badgeEstadoMesaModal">Disponible</span>
+            </div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+
+        <form method="post" id="formReservaCliente">
+          {% csrf_token %}
+          <input type="hidden" name="mesa_id" id="inputMesaId" value="">
+          <input type="hidden" name="hora" id="inputHoraSeleccionada" value="" required>
+
+          <div class="modal-body d-flex flex-column gap-3">
+            <div class="col-12">
+              <label for="id_cliente" class="form-label small fw-semibold mb-1">Nombre completo</label>
+              <input id="id_cliente" type="text" name="cliente" class="form-control form-control-sm" required>
+            </div>
+
+            <div class="col-12">
+              <label for="id_telefono" class="form-label small fw-semibold mb-1">Teléfono</label>
+              <input id="id_telefono" type="text" name="telefono" class="form-control form-control-sm" required>
+            </div>
+
+            <div class="col-12">
+              <label for="id_fecha" class="form-label small fw-semibold mb-1">Fecha</label>
+              <input id="id_fecha" type="date" name="fecha" class="form-control form-control-sm" value="{{ fecha_hoy }}" min="{{ fecha_hoy }}" required>
+            </div>
+
+            <div class="col-12">
+              <div class="d-flex justify-content-between small mb-1">
+                <span class="fw-semibold">Horario (5:00 p. m. - 10:00 p. m.)</span>
+                <span class="text-muted"><span class="text-success fw-semibold">Verde</span> libre · <span class="text-danger fw-semibold">Rojo</span> reservado</span>
+              </div>
+              <div class="row row-cols-3 g-2">
+                <div class="col"><button type="button" class="btn btn-sm w-100 fw-semibold slot-hora" data-hora="17:00">5:00 PM</button></div>
+                <div class="col"><button type="button" class="btn btn-sm w-100 fw-semibold slot-hora" data-hora="18:00">6:00 PM</button></div>
+                <div class="col"><button type="button" class="btn btn-sm w-100 fw-semibold slot-hora" data-hora="19:00">7:00 PM</button></div>
+                <div class="col"><button type="button" class="btn btn-sm w-100 fw-semibold slot-hora" data-hora="20:00">8:00 PM</button></div>
+                <div class="col"><button type="button" class="btn btn-sm w-100 fw-semibold slot-hora" data-hora="21:00">9:00 PM</button></div>
+                <div class="col"><button type="button" class="btn btn-sm w-100 fw-semibold slot-hora" data-hora="22:00">10:00 PM</button></div>
+              </div>
+              <div class="text-danger small mt-1 d-none" id="avisoSinHoras">No hay horarios libres en esta fecha para la mesa elegida.</div>
+            </div>
+
+            <div class="col-12">
+              <a class="small text-decoration-none fw-semibold" data-bs-toggle="collapse" href="#notasDesplegable" role="button" aria-expanded="false" aria-controls="notasDesplegable">
+                Notas (opcional)
+              </a>
+              <div class="collapse mt-2" id="notasDesplegable">
+                <textarea id="id_solicitud" name="solicitud" rows="2" class="form-control form-control-sm" placeholder="Escribe tus notas aquí..."></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer py-2">
+            <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" id="btnConfirmarReserva" class="btn btn-warning btn-sm fw-semibold px-3">Confirmar reserva</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
+
+  <script>
+    const reservasPorMesa = JSON.parse(document.getElementById("datos-reservas-mesas").textContent || "{}");
+    const inputMesaId = document.getElementById("inputMesaId");
+    const inputHora = document.getElementById("inputHoraSeleccionada");
+    const inputFecha = document.getElementById("id_fecha");
+    const badgeEstado = document.getElementById("badgeEstadoMesaModal");
+    const avisoSinHoras = document.getElementById("avisoSinHoras");
+    const btnConfirmar = document.getElementById("btnConfirmarReserva");
+
+    function pintarHoras() {
+      const ocupadas = new Set(
+        (reservasPorMesa[inputMesaId.value] || [])
+          .filter((r) => !inputFecha.value || r.fecha === inputFecha.value)
+          .map((r) => r.hora)
+      );
+
+      const botones = Array.from(document.querySelectorAll(".slot-hora"));
+      const libres = botones.filter((b) => !ocupadas.has(b.dataset.hora));
+
+      if (!inputHora.value || ocupadas.has(inputHora.value)) {
+        inputHora.value = libres.length ? libres[0].dataset.hora : "";
+      }
+
+      botones.forEach((btn) => {
+        const tomada = ocupadas.has(btn.dataset.hora);
+        const activa = !tomada && inputHora.value === btn.dataset.hora;
+        btn.disabled = tomada;
+        btn.className = "btn btn-sm w-100 fw-semibold slot-hora " +
+          (tomada ? "btn-danger disabled"
+                  : (activa ? "btn-success border-2 border-dark" : "btn-outline-success"));
+      });
+
+      const hayDisponibles = libres.length > 0;
+      avisoSinHoras.classList.toggle("d-none", hayDisponibles);
+      btnConfirmar.disabled = !hayDisponibles;
+
+      if (inputMesaId.value) {
+        badgeEstado.textContent = hayDisponibles ? "Con turnos libres" : "Sin turnos libres";
+        badgeEstado.className = "badge " + (hayDisponibles ? "text-bg-success" : "text-bg-danger");
+      }
+    }
+
+    document.querySelectorAll(".btn-reservar-mesa").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        inputMesaId.value = btn.dataset.mesaId || "";
+        document.getElementById("subtituloMesaSeleccionada").textContent = btn.dataset.mesaNombre || "Sin mesa específica";
+        const libre = (btn.dataset.mesaEstado || "Disponible") === "Disponible";
+        badgeEstado.textContent = libre ? "Disponible" : "Sin turnos libres";
+        badgeEstado.className = "badge " + (libre ? "text-bg-success" : "text-bg-danger");
+        inputHora.value = "";
+        pintarHoras();
+      });
+    });
+
+    document.querySelectorAll(".slot-hora").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.disabled) return;
+        inputHora.value = btn.dataset.hora;
+        pintarHoras();
+      });
+    });
+
+    inputFecha.addEventListener("change", () => {
+      inputHora.value = "";
+      pintarHoras();
+    });
+
+    pintarHoras();
+  </script>
 {% endblock %}

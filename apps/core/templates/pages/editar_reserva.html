@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Reserva {{ reserva.codigo }} - Restaurante Sabor Peruano{% endblock %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+      <h1 class="h3 mb-1">Editar Reserva {{ reserva.codigo }}</h1>
+      <p class="text-muted small mb-0">Modifica datos del cliente, horario, mesa o estado.</p>
+    </div>
+    <a href="{% url 'reservas' %}" class="btn btn-outline-secondary btn-sm">Volver a Reservas</a>
+  </div>
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <form method="post" class="row g-3">
+        {% csrf_token %}
+
+        <div class="col-md-6">
+          <label for="id_cliente" class="form-label small fw-semibold">Cliente</label>
+          <input id="id_cliente" type="text" name="cliente" class="form-control" value="{{ reserva.cliente }}" required>
+        </div>
+
+        <div class="col-md-6">
+          <label for="id_telefono" class="form-label small fw-semibold">Teléfono</label>
+          <input id="id_telefono" type="text" name="telefono" class="form-control" value="{{ reserva.telefono }}" required>
+        </div>
+
+        <div class="col-md-4">
+          <label for="id_fecha" class="form-label small fw-semibold">Fecha</label>
+          <input id="id_fecha" type="date" name="fecha" class="form-control" value="{{ reserva.fecha|date:'Y-m-d' }}" required>
+        </div>
+
+        <div class="col-md-4">
+          <label for="id_hora" class="form-label small fw-semibold">Hora</label>
+          <input id="id_hora" type="time" name="hora" class="form-control" value="{{ reserva.hora|time:'H:i' }}" required>
+        </div>
+
+        <div class="col-md-4">
+          <label for="id_personas" class="form-label small fw-semibold">Personas</label>
+          <input id="id_personas" type="number" name="personas" class="form-control" min="1" max="20" value="{{ reserva.personas }}" required>
+        </div>
+
+        <div class="col-md-6">
+          <label for="id_mesa" class="form-label small fw-semibold">Mesa asignada</label>
+          <select id="id_mesa" name="mesa_id" class="form-select">
+            <option value="">Sin asignar</option>
+            {% for m in mesas %}
+              <option value="{{ m.id }}" {% if reserva.mesa_id == m.id %}selected{% endif %}>
+                {{ m.numero }} ({{ m.capacidad }} pers. · {{ m.ubicacion }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <label for="id_estado" class="form-label small fw-semibold">Estado</label>
+          <select id="id_estado" name="estado" class="form-select">
+            {% for est in estados_reserva %}
+              <option value="{{ est }}" {% if reserva.estado == est %}selected{% endif %}>{{ est }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-12">
+          <label for="id_solicitud" class="form-label small fw-semibold">Solicitud especial</label>
+          <input id="id_solicitud" type="text" name="solicitud" class="form-control" value="{{ reserva.solicitud }}">
+        </div>
+
+        <div class="col-12 d-flex justify-content-end gap-2 pt-2">
+          <a href="{% url 'reservas' %}" class="btn btn-light btn-sm">Cancelar</a>
+          <button type="submit" class="btn btn-primary btn-sm px-4">Guardar cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

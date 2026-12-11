@@ -4,9 +4,7 @@ from django.db import models
 class Mesa(models.Model):
     ESTADOS = [
         ("Disponible", "Disponible"),
-        ("Reservada", "Reservada"),
-        ("Ocupada", "Ocupada"),
-        ("Mantenimiento", "Mantenimiento"),
+        ("No disponible", "No disponible"),
     ]
 
     numero = models.CharField(max_length=30, unique=True)
