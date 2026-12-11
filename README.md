@@ -10,5 +10,5 @@ User: Christian
 Contraseña: Pacheco123
 
 Supervisor
-User: Christian
+User: Briyith
 Contraseña: Pacheco123
