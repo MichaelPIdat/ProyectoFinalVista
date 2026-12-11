@@ -5,29 +5,31 @@
 {% block content %}
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div>
-      <h1 class="h3 mb-1">Control de Mesas</h1>
+      <h1 class="h3 fw-bold mb-1">Control de Mesas</h1>
       <p class="text-muted small mb-0">Capacidad, ubicación y disponibilidad actual del salón.</p>
     </div>
-    <a href="{% url 'reservas' %}" class="btn btn-primary btn-sm">Ir a Reservas</a>
+    <a href="{% url 'reservas' %}" class="btn btn-primary btn-sm px-3">Ir a Reservas</a>
   </div>
 
   {% if es_admin %}
-    <div class="card shadow-sm border-0 mb-4">
-      <div class="card-header bg-white fw-semibold">Agregar nueva mesa (Administrador Root)</div>
-      <div class="card-body">
+    <div class="card shadow-sm border-0 rounded-3 mb-4">
+      <div class="card-header bg-body-tertiary fw-semibold py-3">
+        Agregar nueva mesa (Administrador Root)
+      </div>
+      <div class="card-body p-4">
         <form method="post" class="row g-3">
           {% csrf_token %}
           <div class="col-md-4">
-            <label class="form-label small">Número o nombre</label>
-            <input type="text" name="numero" class="form-control" placeholder="Ej. Mesa 05" required>
+            <label for="id_numero" class="form-label small fw-semibold">Número o nombre</label>
+            <input id="id_numero" type="text" name="numero" class="form-control" placeholder="Ej. Mesa 05" required>
           </div>
           <div class="col-md-3">
-            <label class="form-label small">Capacidad</label>
-            <input type="number" name="capacidad" class="form-control" min="1" max="20" value="4" required>
+            <label for="id_capacidad" class="form-label small fw-semibold">Capacidad</label>
+            <input id="id_capacidad" type="number" name="capacidad" class="form-control" min="1" max="20" value="4" required>
           </div>
           <div class="col-md-3">
-            <label class="form-label small">Ubicación</label>
-            <input type="text" name="ubicacion" class="form-control" placeholder="Salón principal, Terraza..." required>
+            <label for="id_ubicacion" class="form-label small fw-semibold">Ubicación</label>
+            <input id="id_ubicacion" type="text" name="ubicacion" class="form-control" placeholder="Salón principal, Terraza..." required>
           </div>
           <div class="col-md-2 d-flex align-items-end">
             <button type="submit" class="btn btn-dark w-100">Crear mesa</button>
@@ -40,32 +42,73 @@
   <div class="row g-3">
     {% for m in mesas %}
       <div class="col-sm-6 col-lg-4">
-        <div class="card shadow-sm border-0 h-100">
-          <div class="card-body d-flex flex-column justify-content-between">
+        <div class="card shadow-sm border-0 rounded-3 h-100">
+          <div class="card-body d-flex flex-column justify-content-between p-3">
             <div>
-              <div class="d-flex justify-content-between align-items-start mb-2">
-                <h2 class="h5 card-title mb-0">{{ m.numero }}</h2>
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <h2 class="h5 card-title fw-bold mb-0">{{ m.numero }}</h2>
                 {% if m.estado == "Disponible" %}
-                  <span class="badge text-bg-success">{{ m.estado }}</span>
+                  <span class="badge rounded-pill text-bg-success">{{ m.estado }}</span>
                 {% else %}
-                  <span class="badge text-bg-secondary">{{ m.estado }}</span>
+                  <span class="badge rounded-pill text-bg-secondary">{{ m.estado }}</span>
                 {% endif %}
               </div>
               <p class="text-muted small mb-1"><strong>Ubicación:</strong> {{ m.ubicacion }}</p>
               <p class="text-muted small mb-0"><strong>Capacidad:</strong> {{ m.capacidad }} personas</p>
             </div>
 
-            <form method="post" action="{% url 'cambiar_estado_mesa' m.id %}" class="d-flex gap-2 mt-3">
-              {% csrf_token %}
-              <select name="estado" class="form-select form-select-sm">
-                <option value="Disponible" {% if m.estado == "Disponible" %}selected{% endif %}>Disponible</option>
-                <option value="No disponible" {% if m.estado == "No disponible" %}selected{% endif %}>No disponible</option>
-              </select>
-              <button type="submit" class="btn btn-sm btn-outline-primary">Actualizar</button>
-            </form>
+            <div class="mt-3 pt-3 border-top">
+              <form method="post" action="{% url 'cambiar_estado_mesa' m.id %}" class="d-flex gap-2 mb-2">
+                {% csrf_token %}
+                <select name="estado" class="form-select form-select-sm" aria-label="Estado de {{ m.numero }}">
+                  <option value="Disponible" {% if m.estado == "Disponible" %}selected{% endif %}>Disponible</option>
+                  <option value="No disponible" {% if m.estado == "No disponible" %}selected{% endif %}>No disponible</option>
+                </select>
+                <button type="submit" class="btn btn-sm btn-outline-primary">Actualizar</button>
+              </form>
+
+              {% if es_admin or es_supervisor %}
+                <div class="d-flex gap-2">
+                  <a href="{% url 'editar_mesa' m.id %}" class="btn btn-sm btn-outline-dark w-50">
+                    Editar
+                  </a>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-danger w-50"
+                    data-bs-toggle="modal"
+                    data-bs-target="#modalEliminarMesa{{ m.id }}"
+                  >
+                    Eliminar
+                  </button>
+                </div>
+              {% endif %}
+            </div>
           </div>
         </div>
       </div>
+
+      {% if es_admin or es_supervisor %}
+        <div class="modal fade" id="modalEliminarMesa{{ m.id }}" tabindex="-1" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 shadow rounded-3">
+              <div class="modal-header bg-body-tertiary py-3">
+                <h3 class="modal-title h6 fw-bold mb-0">Confirmar eliminación</h3>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+              </div>
+              <div class="modal-body small">
+                ¿Deseas eliminar <strong>{{ m.numero }}</strong> ({{ m.ubicacion }})?
+              </div>
+              <div class="modal-footer bg-body-tertiary py-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <form method="post" action="{% url 'eliminar_mesa' m.id %}" class="m-0">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endif %}
     {% empty %}
       <div class="col-12">
         <div class="alert alert-light border text-center text-muted">No hay mesas registradas todavía.</div>

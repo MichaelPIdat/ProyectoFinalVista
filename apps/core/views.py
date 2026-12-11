@@ -1,13 +1,15 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError
 from django.db.models import Prefetch
+from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from .models import Mesa, Reserva
 
 ESTADOS_RESERVA = {"Pendiente", "Confirmada", "Atendida", "Cancelada"}
 ESTADOS_MESA = {"Disponible", "No disponible"}
-HORARIOS_TURNOS = ["17:00", "18:00", "19:00", "20:00", "21:00", "22:00"]                                                     
+HORARIOS_TURNOS = ["17:00", "18:00", "19:00", "20:00", "21:00", "22:00"]
 
 
 def _es_admin(user):
@@ -74,6 +76,11 @@ def _obtener_mesas_con_reservas(fecha_referencia=None):
     return mesas
 
 
+def home(request):
+    """Página informativa del restaurante."""
+    return render(request, "pages/home.html")
+
+
 def portal_cliente(request):
     fecha_hoy = timezone.localdate()
     fecha_str = fecha_hoy.isoformat()
@@ -99,7 +106,7 @@ def portal_cliente(request):
                     request,
                     f"La {mesa_obj.numero} ya tiene una reserva registrada el {fecha} a las {hora}.",
                 )
-                return redirect("portal_cliente")
+                return redirect("reservar_cliente")
 
             codigo = _generar_codigo_reserva()
             Reserva.objects.create(
@@ -119,7 +126,7 @@ def portal_cliente(request):
                 request,
                 f"Reserva{detalle_mesa} registrada con éxito. Tu código es {codigo}.",
             )
-            return redirect("portal_cliente")
+            return redirect("reservar_cliente")
 
     mesas_salon = _obtener_mesas_con_reservas(fecha_referencia=fecha_hoy)
     mesas_libres_hoy = sum(1 for m in mesas_salon if m.disponible_en_fecha)
@@ -158,7 +165,7 @@ def inicio(request):
 @login_required
 def reservas(request):
     if not _puede_operar(request.user):
-        return redirect("portal_cliente")
+        return redirect("reservar_cliente")
 
     mesas_lista = Mesa.objects.order_by("numero")
     puede_ver_mesas = _es_supervisor(request.user)
@@ -201,7 +208,7 @@ def reservas(request):
         {
             "reservas": lista_reservas,
             "mesas": mesas_lista,
-            "es_admin": puede_ver_mesas,
+            "es_admin": _es_admin(request.user),
             "es_supervisor": puede_ver_mesas,
         },
     )
@@ -210,7 +217,7 @@ def reservas(request):
 @login_required
 def cambiar_estado_reserva(request, reserva_id):
     if not _puede_operar(request.user):
-        return redirect("portal_cliente")
+        return redirect("reservar_cliente")
 
     if request.method == "POST":
         reserva = get_object_or_404(Reserva, pk=reserva_id)
@@ -236,7 +243,7 @@ def cambiar_estado_reserva(request, reserva_id):
 @login_required
 def editar_reserva(request, reserva_id):
     if not _puede_operar(request.user):
-        return redirect("portal_cliente")
+        return redirect("reservar_cliente")
 
     reserva = get_object_or_404(Reserva, pk=reserva_id)
     mesas_lista = Mesa.objects.order_by("numero")
@@ -281,7 +288,7 @@ def editar_reserva(request, reserva_id):
             "reserva": reserva,
             "mesas": mesas_lista,
             "estados_reserva": ["Pendiente", "Confirmada", "Atendida", "Cancelada"],
-            "es_admin": puede_ver_mesas,
+            "es_admin": _es_admin(request.user),
             "es_supervisor": puede_ver_mesas,
         },
     )
@@ -290,7 +297,7 @@ def editar_reserva(request, reserva_id):
 @login_required
 def eliminar_reserva(request, reserva_id):
     if not _puede_operar(request.user):
-        return redirect("portal_cliente")
+        return redirect("reservar_cliente")
 
     if request.method == "POST":
         reserva = get_object_or_404(Reserva, pk=reserva_id)
@@ -305,7 +312,7 @@ def eliminar_reserva(request, reserva_id):
 @login_required
 def mesas(request):
     if not _puede_operar(request.user):
-        return redirect("portal_cliente")
+        return redirect("reservar_cliente")
 
     if not _es_supervisor(request.user):
         messages.error(request, "Solo el Supervisor puede gestionar mesas.")
@@ -313,15 +320,18 @@ def mesas(request):
 
     if request.method == "POST":
         numero = request.POST.get("numero", "").strip()
-        capacidad = int(request.POST.get("capacidad", 2) or 2)
+        capacidad = max(1, int(request.POST.get("capacidad", 2) or 2))
         ubicacion = request.POST.get("ubicacion", "").strip()
 
         if numero and ubicacion:
-            Mesa.objects.get_or_create(
+            _, creada = Mesa.objects.get_or_create(
                 numero=numero,
                 defaults={"capacidad": capacidad, "ubicacion": ubicacion, "estado": "Disponible"},
             )
-            messages.success(request, f"{numero} agregada correctamente.")
+            if creada:
+                messages.success(request, f"{numero} agregada correctamente.")
+            else:
+                messages.warning(request, f"Ya existe una mesa llamada '{numero}'.")
             return redirect("mesas")
 
     lista_mesas = Mesa.objects.order_by("numero")
@@ -337,9 +347,78 @@ def mesas(request):
 
 
 @login_required
+def editar_mesa(request, mesa_id):
+    if not _puede_operar(request.user):
+        return redirect("reservar_cliente")
+
+    if not _es_supervisor(request.user):
+        messages.error(request, "Solo el Supervisor puede editar mesas.")
+        return redirect("reservas")
+
+    mesa = get_object_or_404(Mesa, pk=mesa_id)
+
+    if request.method == "POST":
+        numero = request.POST.get("numero", "").strip()
+        ubicacion = request.POST.get("ubicacion", "").strip()
+        estado = request.POST.get("estado", mesa.estado).strip()
+        try:
+            capacidad = int(request.POST.get("capacidad", mesa.capacidad))
+        except (TypeError, ValueError):
+            capacidad = mesa.capacidad
+
+        if numero and ubicacion and capacidad >= 1:
+            mesa.numero = numero
+            mesa.capacidad = capacidad
+            mesa.ubicacion = ubicacion
+            if estado in ESTADOS_MESA:
+                mesa.estado = estado
+            try:
+                mesa.save()
+                messages.success(request, f"{mesa.numero} actualizada correctamente.")
+                return redirect("mesas")
+            except IntegrityError:
+                messages.error(request, f"Ya existe otra mesa con el nombre '{numero}'.")
+        else:
+            messages.error(request, "Completa número, ubicación y una capacidad válida (mínimo 1).")
+
+    return render(
+        request,
+        "pages/editar_mesa.html",
+        {
+            "mesa": mesa,
+            "es_admin": True,
+            "es_supervisor": True,
+        },
+    )
+
+
+@login_required
+def eliminar_mesa(request, mesa_id):
+    if not _puede_operar(request.user):
+        return redirect("reservar_cliente")
+
+    if not _es_supervisor(request.user):
+        messages.error(request, "Solo el Supervisor puede eliminar mesas.")
+        return redirect("reservas")
+
+    if request.method == "POST":
+        mesa = get_object_or_404(Mesa, pk=mesa_id)
+        nombre = mesa.numero
+        try:
+            mesa.delete()
+            messages.success(request, f"{nombre} eliminada correctamente.")
+        except ProtectedError:
+            messages.error(
+                request,
+                f"No se puede eliminar {nombre} porque tiene reservas asociadas.",
+            )
+    return redirect("mesas")
+
+
+@login_required
 def cambiar_estado_mesa(request, mesa_id):
     if not _puede_operar(request.user):
-        return redirect("portal_cliente")
+        return redirect("reservar_cliente")
 
     if not _es_supervisor(request.user):
         messages.error(request, "Solo el Supervisor puede cambiar el estado de las mesas.")

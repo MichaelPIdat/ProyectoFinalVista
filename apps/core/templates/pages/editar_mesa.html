@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Mesa - Restaurante Sabor Peruano{% endblock %}
+
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+      <div class="card shadow-sm border-0 rounded-3">
+        <div class="card-header bg-body-tertiary py-3">
+          <h1 class="h5 fw-bold mb-0">Editar {{ mesa.numero }}</h1>
+        </div>
+        <div class="card-body p-4">
+          <form method="post" class="row g-3">
+            {% csrf_token %}
+
+            <div class="col-12">
+              <label for="id_numero" class="form-label small fw-semibold">Número o nombre</label>
+              <input id="id_numero" type="text" name="numero" class="form-control" value="{{ mesa.numero }}" required>
+            </div>
+
+            <div class="col-sm-6">
+              <label for="id_capacidad" class="form-label small fw-semibold">Capacidad</label>
+              <input id="id_capacidad" type="number" name="capacidad" class="form-control" min="1" max="20" value="{{ mesa.capacidad }}" required>
+            </div>
+
+            <div class="col-sm-6">
+              <label for="id_estado" class="form-label small fw-semibold">Estado</label>
+              <select id="id_estado" name="estado" class="form-select">
+                <option value="Disponible" {% if mesa.estado == "Disponible" %}selected{% endif %}>Disponible</option>
+                <option value="No disponible" {% if mesa.estado == "No disponible" %}selected{% endif %}>No disponible</option>
+              </select>
+            </div>
+
+            <div class="col-12">
+              <label for="id_ubicacion" class="form-label small fw-semibold">Ubicación</label>
+              <input id="id_ubicacion" type="text" name="ubicacion" class="form-control" value="{{ mesa.ubicacion }}" required>
+            </div>
+
+            <div class="col-12 d-flex justify-content-end gap-2 pt-2">
+              <a href="{% url 'mesas' %}" class="btn btn-outline-secondary btn-sm px-3">Cancelar</a>
+              <button type="submit" class="btn btn-dark btn-sm px-4">Guardar cambios</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

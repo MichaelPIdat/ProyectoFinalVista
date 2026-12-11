@@ -11,4 +11,6 @@ urlpatterns = [
     path("reservas/<int:reserva_id>/eliminar/", views.eliminar_reserva, name="eliminar_reserva"),
     path("mesas/", views.mesas, name="mesas"),
     path("mesas/<int:mesa_id>/estado/", views.cambiar_estado_mesa, name="cambiar_estado_mesa"),
+    path("mesas/<int:mesa_id>/editar/", views.editar_mesa, name="editar_mesa"),
+    path("mesas/<int:mesa_id>/eliminar/", views.eliminar_mesa, name="eliminar_mesa"),
 ]
