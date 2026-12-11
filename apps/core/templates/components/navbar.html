@@ -21,9 +21,11 @@
             <li class="nav-item">
               <a class="nav-link" href="{% url 'reservas' %}">Reservas</a>
             </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{% url 'mesas' %}">Mesas</a>
-            </li>
+            {% if user.is_superuser or "Supervisor" in user.groups.all|join:"," %}
+              <li class="nav-item">
+                <a class="nav-link" href="{% url 'mesas' %}">Mesas</a>
+              </li>
+            {% endif %}
             {% if user.is_superuser %}
               <li class="nav-item">
                 <a class="nav-link text-warning" href="/admin/">Admin Root</a>
@@ -36,8 +38,12 @@
           <div class="d-flex align-items-center gap-2">
             {% if user.is_superuser %}
               <span class="badge text-bg-danger">Root</span>
+            {% elif "Supervisor" in user.groups.all|join:"," %}
+              <span class="badge text-bg-warning text-dark">Supervisor</span>
+            {% elif "Mesero" in user.groups.all|join:"," %}
+              <span class="badge text-bg-info text-dark">Mesero</span>
             {% else %}
-              <span class="badge text-bg-info">Mesero</span>
+              <span class="badge text-bg-secondary">Sin rol</span>
             {% endif %}
             <span class="text-light small">{{ user.username }}</span>
             <form method="post" action="{% url 'logout' %}" class="m-0" data-logout-form>

@@ -3,104 +3,105 @@
 {% block title %}Panel Principal - Restaurante Sabor Peruano{% endblock %}
 
 {% block content %}
-  <div class="card shadow-sm border-0 mb-4">
-    <div class="card-body p-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
-      <div>
-        <span class="badge text-bg-warning mb-2">Restaurante Sabor Peruano</span>
-        <h1 class="h3 mb-1">Panel Principal de Salón y Reservas</h1>
-        <p class="text-muted small mb-0">
-          Usuario: <strong>{{ user.username }}</strong> ·
-          {% if es_admin %}Administrador (Root){% else %}Mesero{% endif %}
-        </p>
-      </div>
-      <div class="d-flex gap-2">
-        <a href="{% url 'reservas' %}" class="btn btn-primary btn-sm">Gestionar Reservas</a>
-        <a href="{% url 'mesas' %}" class="btn btn-outline-dark btn-sm">Administrar Mesas</a>
-      </div>
-    </div>
-  </div>
-
-  <div class="row g-3 mb-4">
-    <div class="col-md-4">
-      <div class="card shadow-sm border-0 h-100">
-        <div class="card-body">
-          <div class="text-muted small">Reservas registradas</div>
-          <div class="fs-2 fw-bold">{{ reservas_hoy }}</div>
-        </div>
-      </div>
-    </div>
-    <div class="col-md-4">
-      <div class="card shadow-sm border-0 h-100">
-        <div class="card-body">
-          <div class="text-muted small">Mesas disponibles</div>
-          <div class="fs-2 fw-bold text-success">{{ mesas_disponibles }}</div>
-        </div>
-      </div>
-    </div>
-    <div class="col-md-4">
-      <div class="card shadow-sm border-0 h-100">
-        <div class="card-body">
-          <div class="text-muted small">Solicitudes especiales</div>
-          <div class="fs-2 fw-bold text-warning">{{ solicitudes_pendientes }}</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+<div class="card shadow-sm border-0 mb-4">
+  <div class="card-body p-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
     <div>
-      <h2 class="h4 mb-0">Mesas y horarios de reserva</h2>
-      <p class="text-muted small mb-0">Estado de cada mesa y reservas asignadas con fecha y hora.</p>
+      <span class="badge text-bg-warning mb-2">Restaurante Sabor Peruano</span>
+      <h1 class="h3 mb-1">Panel Principal de Salón y Reservas</h1>
+      <p class="text-muted small mb-0">
+        Usuario: <strong>{{ user.username }}</strong> · Rol: <strong>{{ rol_label }}</strong>
+      </p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'reservas' %}" class="btn btn-primary btn-sm">Gestionar Reservas</a>
+      {% if es_supervisor %}
+      <a href="{% url 'mesas' %}" class="btn btn-outline-dark btn-sm">Administrar Mesas</a>
+      {% endif %}
     </div>
   </div>
+</div>
 
-  <div class="row g-3">
-    {% for m in mesas_salon %}
-      <div class="col-sm-6 col-lg-4">
-        <div class="card shadow-sm border-0 h-100">
-          <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
-            <div>
-              <h3 class="h6 fw-bold mb-0">{{ m.numero }}</h3>
-              <span class="text-muted small">{{ m.ubicacion }} · {{ m.capacidad }} pers.</span>
-            </div>
-            {% if m.estado == "Disponible" %}
-              <span class="badge text-bg-success">{{ m.estado }}</span>
-            {% else %}
-              <span class="badge text-bg-secondary">{{ m.estado }}</span>
-            {% endif %}
-          </div>
-
-          <div class="card-body">
-            {% if m.reservas_activas %}
-              <div class="small fw-semibold text-muted mb-2">Reservas asignadas:</div>
-              <ul class="list-group list-group-flush small">
-                {% for res in m.reservas_activas %}
-                  <li class="list-group-item px-0 py-2">
-                    <div class="d-flex justify-content-between align-items-center">
-                      <span class="fw-semibold">{{ res.hora|time:"H:i" }} · {{ res.cliente }}</span>
-                      <span class="badge text-bg-light border text-dark">{{ res.estado }}</span>
-                    </div>
-                    <div class="text-muted">
-                      {{ res.fecha|date:"d/m/Y" }} · {{ res.personas }} pers. · {{ res.codigo }}
-                    </div>
-                    {% if res.solicitud and res.solicitud != "Ninguna" %}
-                      <div class="text-warning-emphasis mt-1">Nota: {{ res.solicitud }}</div>
-                    {% endif %}
-                  </li>
-                {% endfor %}
-              </ul>
-            {% else %}
-              <p class="text-muted small mb-0">Sin reservas asignadas por el momento.</p>
-            {% endif %}
-          </div>
-        </div>
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-body">
+        <div class="text-muted small">Reservas registradas</div>
+        <div class="fs-2 fw-bold">{{ reservas_hoy }}</div>
       </div>
-    {% empty %}
-      <div class="col-12">
-        <div class="alert alert-light border text-center text-muted">
-          No hay mesas registradas todavía.
-        </div>
-      </div>
-    {% endfor %}
+    </div>
   </div>
+  <div class="col-md-4">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-body">
+        <div class="text-muted small">Mesas disponibles</div>
+        <div class="fs-2 fw-bold text-success">{{ mesas_disponibles }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-body">
+        <div class="text-muted small">Solicitudes especiales</div>
+        <div class="fs-2 fw-bold text-warning">{{ solicitudes_pendientes }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h2 class="h4 mb-0">Mesas y horarios de reserva</h2>
+    <p class="text-muted small mb-0">Estado de cada mesa y reservas asignadas con fecha y hora.</p>
+  </div>
+</div>
+
+<div class="row g-3">
+  {% for m in mesas_salon %}
+  <div class="col-sm-6 col-lg-4">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+        <div>
+          <h3 class="h6 fw-bold mb-0">{{ m.numero }}</h3>
+          <span class="text-muted small">{{ m.ubicacion }} · {{ m.capacidad }} pers.</span>
+        </div>
+        {% if m.estado == "Disponible" %}
+        <span class="badge text-bg-success">{{ m.estado }}</span>
+        {% else %}
+        <span class="badge text-bg-secondary">{{ m.estado }}</span>
+        {% endif %}
+      </div>
+
+      <div class="card-body">
+        {% if m.reservas_activas %}
+        <div class="small fw-semibold text-muted mb-2">Reservas asignadas:</div>
+        <ul class="list-group list-group-flush small">
+          {% for res in m.reservas_activas %}
+          <li class="list-group-item px-0 py-2">
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="fw-semibold">{{ res.hora|time:"H:i" }} · {{ res.cliente }}</span>
+              <span class="badge text-bg-light border text-dark">{{ res.estado }}</span>
+            </div>
+            <div class="text-muted">
+              {{ res.fecha|date:"d/m/Y" }} · {{ res.personas }} pers. · {{ res.codigo }}
+            </div>
+            {% if res.solicitud and res.solicitud != "Ninguna" %}
+            <div class="text-warning-emphasis mt-1">Nota: {{ res.solicitud }}</div>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted small mb-0">Sin reservas asignadas por el momento.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="alert alert-light border text-center text-muted">
+      No hay mesas registradas todavía.
+    </div>
+  </div>
+  {% endfor %}
+</div>
 {% endblock %}

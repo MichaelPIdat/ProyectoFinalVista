@@ -8,7 +8,9 @@
       <h1 class="h3 mb-1">Gestión de Reservas</h1>
       <p class="text-muted small mb-0">Registro, asignación de mesa, edición y eliminación de reservas.</p>
     </div>
-    <a href="{% url 'mesas' %}" class="btn btn-outline-secondary btn-sm">Ver mesas</a>
+    {% if es_supervisor %}
+      <a href="{% url 'mesas' %}" class="btn btn-outline-secondary btn-sm">Ver mesas</a>
+    {% endif %}
   </div>
 
   <div class="card shadow-sm border-0 mb-4">

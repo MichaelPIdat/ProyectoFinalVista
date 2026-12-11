@@ -14,10 +14,18 @@ def _es_admin(user):
     return user.is_authenticated and user.is_superuser
 
 
-def _puede_operar(user):
+def _es_mesero(user):
+    return user.is_authenticated and user.groups.filter(name__iexact="Mesero").exists()
+
+
+def _es_supervisor(user):
     return user.is_authenticated and (
-        user.is_superuser or user.groups.filter(name="Mesero").exists()
+        user.is_superuser or user.groups.filter(name__iexact="Supervisor").exists()
     )
+
+
+def _puede_operar(user):
+    return _es_mesero(user) or _es_supervisor(user)
 
 
 def _generar_codigo_reserva():
@@ -127,8 +135,11 @@ def portal_cliente(request):
 @login_required
 def inicio(request):
     if not _puede_operar(request.user):
-        messages.error(request, "Tu usuario no tiene un rol asignado (Mesero o Administrador).")
+        messages.error(request, "Tu usuario no tiene un rol asignado (Mesero o Supervisor).")
         return redirect("portal_cliente")
+
+    puede_ver_mesas = _es_supervisor(request.user)
+    rol_label = "Supervisor" if puede_ver_mesas else "Mesero"
 
     contexto = {
         "reservas_hoy": Reserva.objects.count(),
@@ -137,6 +148,8 @@ def inicio(request):
         .exclude(solicitud="")
         .count(),
         "es_admin": _es_admin(request.user),
+        "es_supervisor": puede_ver_mesas,
+        "rol_label": rol_label,
         "mesas_salon": _obtener_mesas_con_reservas(),
     }
     return render(request, "pages/home.html", contexto)
@@ -148,6 +161,7 @@ def reservas(request):
         return redirect("portal_cliente")
 
     mesas_lista = Mesa.objects.order_by("numero")
+    puede_ver_mesas = _es_supervisor(request.user)
 
     if request.method == "POST":
         cliente = request.POST.get("cliente", "").strip()
@@ -187,7 +201,8 @@ def reservas(request):
         {
             "reservas": lista_reservas,
             "mesas": mesas_lista,
-            "es_admin": _es_admin(request.user),
+            "es_admin": puede_ver_mesas,
+            "es_supervisor": puede_ver_mesas,
         },
     )
 
@@ -225,6 +240,7 @@ def editar_reserva(request, reserva_id):
 
     reserva = get_object_or_404(Reserva, pk=reserva_id)
     mesas_lista = Mesa.objects.order_by("numero")
+    puede_ver_mesas = _es_supervisor(request.user)
 
     if request.method == "POST":
         mesa_anterior = reserva.mesa
@@ -265,7 +281,8 @@ def editar_reserva(request, reserva_id):
             "reserva": reserva,
             "mesas": mesas_lista,
             "estados_reserva": ["Pendiente", "Confirmada", "Atendida", "Cancelada"],
-            "es_admin": _es_admin(request.user),
+            "es_admin": puede_ver_mesas,
+            "es_supervisor": puede_ver_mesas,
         },
     )
 
@@ -290,11 +307,11 @@ def mesas(request):
     if not _puede_operar(request.user):
         return redirect("portal_cliente")
 
-    if request.method == "POST":
-        if not _es_admin(request.user):
-            messages.error(request, "Solo el Administrador (root) puede crear nuevas mesas.")
-            return redirect("mesas")
+    if not _es_supervisor(request.user):
+        messages.error(request, "Solo el Supervisor puede gestionar mesas.")
+        return redirect("reservas")
 
+    if request.method == "POST":
         numero = request.POST.get("numero", "").strip()
         capacidad = int(request.POST.get("capacidad", 2) or 2)
         ubicacion = request.POST.get("ubicacion", "").strip()
@@ -311,7 +328,11 @@ def mesas(request):
     return render(
         request,
         "pages/mesas.html",
-        {"mesas": lista_mesas, "es_admin": _es_admin(request.user)},
+        {
+            "mesas": lista_mesas,
+            "es_admin": True,
+            "es_supervisor": True,
+        },
     )
 
 
@@ -319,6 +340,10 @@ def mesas(request):
 def cambiar_estado_mesa(request, mesa_id):
     if not _puede_operar(request.user):
         return redirect("portal_cliente")
+
+    if not _es_supervisor(request.user):
+        messages.error(request, "Solo el Supervisor puede cambiar el estado de las mesas.")
+        return redirect("reservas")
 
     if request.method == "POST":
         mesa = get_object_or_404(Mesa, pk=mesa_id)
